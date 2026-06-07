@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0f766e">
+    <meta name="description" content="Trip Cost Splitter 是一个零构建、离线可用的旅行预算与分账 PWA。">
+    <title>Trip Cost Splitter</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="app-shell topbar">
+      <div>
+        <p class="eyebrow">Offline PWA</p>
+        <h1>Trip Cost Splitter</h1>
+      </div>
+      <div class="top-actions" aria-label="数据操作">
+        <button id="exportBtn" type="button" title="导出 JSON">导出</button>
+        <label class="file-button" title="导入 JSON">
+          导入
+          <input id="importFile" type="file" accept="application/json,.json">
+        </label>
+        <button id="printBtn" type="button" title="打印清单">打印</button>
+      </div>
+    </header>
+
+    <main class="app-shell layout">
+      <section class="panel trip-panel" aria-labelledby="tripHeading">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">旅行设置</p>
+            <h2 id="tripHeading">预算控制台</h2>
+          </div>
+          <span id="saveStatus" class="status-pill">已保存</span>
+        </div>
+        <form id="tripForm" class="form-grid">
+          <label>
+            旅行名称
+            <input name="tripName" autocomplete="off">
+          </label>
+          <label>
+            本位币
+            <select name="baseCurrency"></select>
+          </label>
+          <label>
+            总预算
+            <input name="totalBudget" type="number" min="0" step="0.01">
+          </label>
+          <label>
+            每日预算
+            <input name="dailyBudget" type="number" min="0" step="0.01">
+          </label>
+          <label>
+            开始日期
+            <input name="startDate" type="date">
+          </label>
+          <label>
+            天数
+            <input name="days" type="number" min="1" step="1">
+          </label>
+        </form>
+      </section>
+
+      <section class="stats-grid" aria-label="预算摘要">
+        <article class="stat">
+          <span>总支出</span>
+          <strong id="totalSpent">0</strong>
+        </article>
+        <article class="stat">
+          <span>总预算剩余</span>
+          <strong id="budgetLeft">0</strong>
+        </article>
+        <article class="stat">
+          <span>日均支出</span>
+          <strong id="averageDay">0</strong>
+        </article>
+        <article class="stat">
+          <span>人均成本</span>
+          <strong id="averagePerson">0</strong>
+        </article>
+      </section>
+
+      <section class="workbench">
+        <aside class="panel members-panel" aria-labelledby="membersHeading">
+          <div class="panel-head">
+            <h2 id="membersHeading">成员</h2>
+          </div>
+          <form id="memberForm" class="inline-form">
+            <input name="memberName" placeholder="添加成员" aria-label="添加成员">
+            <button type="submit">添加</button>
+          </form>
+          <div id="membersList" class="list"></div>
+        </aside>
+
+        <section class="panel expense-panel" aria-labelledby="expenseHeading">
+          <div class="panel-head">
+            <h2 id="expenseHeading">新增项目</h2>
+          </div>
+          <form id="expenseForm" class="expense-form">
+            <label>
+              名称
+              <input name="title" placeholder="住宿、餐饮、门票..." required>
+            </label>
+            <label>
+              日期
+              <input name="date" type="date" required>
+            </label>
+            <label>
+              类型
+              <select name="category"></select>
+            </label>
+            <label>
+              金额
+              <input name="amount" type="number" min="0" step="0.01" required>
+            </label>
+            <label>
+              货币
+              <select name="currency"></select>
+            </label>
+            <label>
+              付款人
+              <select name="payerId"></select>
+            </label>
+            <fieldset>
+              <legend>参与人</legend>
+              <div id="participantsBox" class="checkbox-grid"></div>
+            </fieldset>
+            <label class="wide">
+              备注
+              <input name="note" placeholder="可选">
+            </label>
+            <button class="primary wide" type="submit">添加支出</button>
+          </form>
+        </section>
+      </section>
+
+      <section class="split-grid">
+        <section class="panel" aria-labelledby="expensesHeading">
+          <div class="panel-head">
+            <h2 id="expensesHeading">支出明细</h2>
+          </div>
+          <div id="expensesList" class="expense-list"></div>
+        </section>
+        <section class="panel" aria-labelledby="settlementHeading">
+          <div class="panel-head">
+            <h2 id="settlementHeading">结算建议</h2>
+          </div>
+          <div id="balanceList" class="list compact"></div>
+          <ol id="settlementsList" class="settlements"></ol>
+        </section>
+      </section>
+
+      <section class="split-grid">
+        <section class="panel" aria-labelledby="categoryHeading">
+          <div class="panel-head">
+            <h2 id="categoryHeading">预算分类</h2>
+          </div>
+          <div id="categoryBars" class="bars"></div>
+        </section>
+        <section class="panel checklist" aria-labelledby="checklistHeading">
+          <div class="panel-head">
+            <h2 id="checklistHeading">打印清单</h2>
+          </div>
+          <form id="checklistForm" class="inline-form">
+            <input name="checkText" placeholder="添加清单项" aria-label="添加清单项">
+            <button type="submit">添加</button>
+          </form>
+          <div id="checklistItems" class="list"></div>
+        </section>
+      </section>
+    </main>
+
+    <template id="emptyTemplate">
+      <p class="empty">暂无内容。</p>
+    </template>
+
+    <script src="state.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
